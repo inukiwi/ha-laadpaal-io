@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select location",
+        "description": "Select the approximate location of your charging station on the map. In the next step you can select the exact charging station from a list of nearby locations.",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure charging station",
+        "description": "Select the approximate location of your charging station on the map to update this entry to DOT-NL.",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "location": {
+        "title": "Select charging station",
+        "description": "Select your charging station from the list.",
+        "data": {
+          "feature_id": "Charging station"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Charging station is already configured",
+      "missing_coordinates": "Missing coordinates for searching charging stations",
+      "reconfigure_successful": "Reconfiguration was successful"
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "no_stations_found": "No charging stations found near this location",
+      "station_not_found": "Selected charging station was not found",
+      "unknown": "Unexpected error"
+    }
+  },
+  "exceptions": {
+    "migration_reconfigure_required": {
+      "message": "Entry {entry_title} could not be migrated automatically to DOT-NL. Open Settings -> Devices & services -> Laadpaal.io and select Reconfigure on this entry to choose your charging station."
+    }
+  },
+  "issues": {
+    "migration_reconfigure_required": {
+      "title": "Reconfigure Laadpaal.io charging station",
+      "description": "The charging station \"{entry_title}\" could not be migrated automatically to DOT-NL. Open **Settings -> Devices & services -> Laadpaal.io** and select **Reconfigure** on this entry to choose your charging station."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "chargingstation_available": {
+        "name": "Charging station available",
+        "state": {
+          "on": "Charge point(s) available",
+          "off": "No available charge points"
+        }
+      }
+    },
+    "sensor": {
+      "available_chargepoints": {
+        "name": "Available charge points",
+        "state_attributes": {
+          "total_chargepoints": {
+            "name": "Total charge points"
+          }
+        }
+      }
+    }
+  }
+}

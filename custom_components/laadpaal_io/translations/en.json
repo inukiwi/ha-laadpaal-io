@@ -2,22 +2,25 @@
   "config": {
     "step": {
       "user": {
+        "title": "Select location",
+        "description": "Select the approximate location of your charging station on the map. In the next step you can select the exact charging station from a list of nearby locations.",
         "data": {
           "location": "Location"
-        },
-        "description": "Select the approximate location of your charging station on the map. In the next step you can select the exact charging station from a list of nearby locations."
+        }
       },
       "reconfigure": {
+        "title": "Reconfigure charging station",
+        "description": "Select the approximate location of your charging station on the map to update this entry to DOT-NL.",
         "data": {
           "location": "Location"
-        },
-        "description": "Select the approximate location of your charging station on the map to update this entry to DOT-NL."
+        }
       },
       "location": {
+        "title": "Select charging station",
+        "description": "Select your charging station from the list.",
         "data": {
           "feature_id": "Charging station"
-        },
-        "description": "Select your charging station from the list."
+        }
       }
     },
     "abort": {
@@ -34,13 +37,13 @@
   },
   "exceptions": {
     "migration_reconfigure_required": {
-      "message": "Entry {entry_title} could not be migrated automatically to DOT-NL. Open Settings -> Devices & services -> Laadpaal.io and choose Configure to select your charging station."
+      "message": "Entry {entry_title} could not be migrated automatically to DOT-NL. Open Settings -> Devices & services -> Laadpaal.io and select Reconfigure on this entry to choose your charging station."
     }
   },
   "issues": {
     "migration_reconfigure_required": {
       "title": "Reconfigure Laadpaal.io charging station",
-      "description": "The charging station \"{entry_title}\" could not be migrated automatically to DOT-NL. Open **Integrations -> Laadpaal.io** and select **Configure** (or **Reconfigure**) on this entry to choose your charging station."
+      "description": "The charging station \"{entry_title}\" could not be migrated automatically to DOT-NL. Open **Settings -> Devices & services -> Laadpaal.io** and select **Reconfigure** on this entry to choose your charging station."
     }
   },
   "entity": {
@@ -56,10 +59,6 @@
     "sensor": {
       "available_chargepoints": {
         "name": "Available charge points",
-        "state": {
-          "one": "{count} available charge point",
-          "other": "{count} available charge points"
-        },
         "state_attributes": {
           "total_chargepoints": {
             "name": "Total charge points"

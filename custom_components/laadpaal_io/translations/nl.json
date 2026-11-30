@@ -2,22 +2,25 @@
   "config": {
     "step": {
       "user": {
+        "title": "Locatie selecteren",
+        "description": "Selecteer de geschatte locatie van je laadpaal op de kaart. In de volgende stap kun je de exacte laadpaal selecteren uit een lijst met nabijgelegen locaties.",
         "data": {
           "location": "Locatie"
-        },
-        "description": "Selecteer de geschatte locatie van je laadpaal op de kaart. In de volgende stap kun je de exacte laadpaal selecteren uit een lijst met nabijgelegen locaties."
+        }
       },
       "reconfigure": {
+        "title": "Laadpaal opnieuw configureren",
+        "description": "Selecteer de geschatte locatie van je laadpaal op de kaart om deze configuratie bij te werken naar DOT-NL.",
         "data": {
           "location": "Locatie"
-        },
-        "description": "Selecteer de geschatte locatie van je laadpaal op de kaart om deze configuratie bij te werken naar DOT-NL."
+        }
       },
       "location": {
+        "title": "Laadpaal selecteren",
+        "description": "Kies je laadpaal uit de lijst.",
         "data": {
           "feature_id": "Laadpaal"
-        },
-        "description": "Kies je laadpaal uit de lijst."
+        }
       }
     },
     "abort": {
@@ -34,13 +37,13 @@
   },
   "exceptions": {
     "migration_reconfigure_required": {
-      "message": "Configuratie {entry_title} kon niet automatisch naar DOT-NL worden gemigreerd. Open Instellingen -> Apparaten en diensten -> Laadpaal.io en kies Configureren om je laadpaal opnieuw te selecteren."
+      "message": "Configuratie {entry_title} kon niet automatisch naar DOT-NL worden gemigreerd. Open Instellingen -> Apparaten en diensten -> Laadpaal.io en kies Opnieuw configureren bij deze configuratie om je laadpaal opnieuw te selecteren."
     }
   },
   "issues": {
     "migration_reconfigure_required": {
       "title": "Laadpaal.io laadpaal opnieuw configureren",
-      "description": "De laadpaal \"{entry_title}\" kon niet automatisch naar DOT-NL worden gemigreerd. Open **Integrations -> Laadpaal.io** en kies **Configure** (of **Opnieuw configureren**) bij deze configuratie om je laadpaal opnieuw te selecteren."
+      "description": "De laadpaal \"{entry_title}\" kon niet automatisch naar DOT-NL worden gemigreerd. Open **Instellingen -> Apparaten en diensten -> Laadpaal.io** en kies **Opnieuw configureren** bij deze configuratie om je laadpaal opnieuw te selecteren."
     }
   },
   "entity": {
@@ -56,10 +59,6 @@
     "sensor": {
       "available_chargepoints": {
         "name": "Beschikbare laadpunten",
-        "state": {
-          "one": "{count} beschikbaar laadpunt",
-          "other": "{count} beschikbare laadpunten"
-        },
         "state_attributes": {
           "total_chargepoints": {
             "name": "Totaal aantal laadpunten"
