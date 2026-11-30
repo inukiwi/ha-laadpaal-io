@@ -1,7 +1,7 @@
 {
-    "name": "Laadpaal.io",
-    "content_in_root": true,
-    "country": [
-        "NL"
-    ]
+  "name": "Laadpaal.io",
+  "country": [
+    "NL"
+  ],
+  "homeassistant": "2025.2.0"
 }
