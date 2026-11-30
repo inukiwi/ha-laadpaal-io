@@ -10,7 +10,6 @@ from typing import Any, TypedDict, cast
 from warnings import deprecated
 
 import aiohttp
-
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -42,6 +41,9 @@ class DotNlPropertiesDict(TypedDict, total=False):
 
     address: str
     cpo_id: str
+    suboperator_name: str
+    operator_name: str
+    owner_name: str
     availabilities: list[DotNlAvailabilityDict]
 
 
@@ -201,7 +203,12 @@ def parse_dotnl_feature(raw_feature: Any) -> DotNlFeature | None:
                 return None
             available = raw_availability.get("available")
             total = raw_availability.get("total")
-            if not isinstance(available, int) or not isinstance(total, int):
+            if (
+                not isinstance(available, int)
+                or isinstance(available, bool)
+                or not isinstance(total, int)
+                or isinstance(total, bool)
+            ):
                 return None
             parsed_availabilities.append(
                 DotNlAvailability(available=available, total=total)

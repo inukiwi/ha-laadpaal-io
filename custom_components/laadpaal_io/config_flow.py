@@ -5,16 +5,14 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import voluptuous as vol
-
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     ConfigFlow,
     ConfigFlowResult,
 )
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir, selector
+import voluptuous as vol
 
 from .api import DotNlApi, DotNlFeature
 from .const import (
@@ -22,6 +20,7 @@ from .const import (
     CONF_CPO_ID,
     CONF_FEATURE_ID,
     CONF_LOCATION_ID,
+    CONF_MANUFACTURER,
     DOMAIN,
     SEARCH_RADIUS_METERS,
 )
@@ -149,6 +148,7 @@ class LaadpaalConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_LONGITUDE: feature.longitude,
                     CONF_ADDRESS: feature.address,
                     CONF_CPO_ID: feature.cpo_id,
+                    CONF_MANUFACTURER: feature.manufacturer,
                 }
 
                 if self.source == SOURCE_RECONFIGURE:
@@ -164,13 +164,20 @@ class LaadpaalConfigFlow(ConfigFlow, domain=DOMAIN):
                     ):
                         return self.async_abort(reason="already_configured")
 
-                    if old_location_id := reconfigure_entry.data.get(CONF_LOCATION_ID):
-                        if isinstance(old_location_id, str) and old_location_id.strip():
-                            remove_stale_evse_entities(
-                                self.hass,
-                                reconfigure_entry.entry_id,
-                                old_location_id,
-                            )
+                    if (
+                        isinstance(
+                            old_location_id := reconfigure_entry.data.get(
+                                CONF_LOCATION_ID
+                            ),
+                            str,
+                        )
+                        and old_location_id.strip()
+                    ):
+                        remove_stale_evse_entities(
+                            self.hass,
+                            reconfigure_entry.entry_id,
+                            old_location_id,
+                        )
 
                     if reconfigure_entry.version != self.VERSION:
                         self.hass.config_entries.async_update_entry(
@@ -250,11 +257,3 @@ class LaadpaalConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
-
-
-class CannotConnect(HomeAssistantError):
-    """Error to indicate we cannot connect."""
-
-
-class InvalidAuth(HomeAssistantError):
-    """Error to indicate there is invalid auth."""

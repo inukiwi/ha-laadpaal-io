@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 
-from .api import DotNlApi, LaadpaalApi
+from .api import DotNlApi
 from .const import DOMAIN
 from .coordinator import LaadpaalCoordinator
 from .migrations import (
@@ -26,7 +26,6 @@ class LaadpaalData:
     """Data stored in runtime_data."""
 
     api: DotNlApi
-    legacy_api: LaadpaalApi
     coordinator: LaadpaalCoordinator
 
 
@@ -52,13 +51,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LaadpaalConfigEntry) -> 
         )
 
     api = DotNlApi(hass)
-    legacy_api = LaadpaalApi(hass)
-    coordinator = LaadpaalCoordinator(hass, entry, api, legacy_api)
+    coordinator = LaadpaalCoordinator(hass, entry, api)
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = LaadpaalData(
-        api=api, legacy_api=legacy_api, coordinator=coordinator
-    )
+    entry.runtime_data = LaadpaalData(api=api, coordinator=coordinator)
 
     await hass.config_entries.async_forward_entry_setups(entry, _PLATFORMS)
 

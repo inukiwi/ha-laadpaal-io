@@ -1,5 +1,11 @@
 # Laadpaal.io integration for Home Assistant
 
+[![Validate with HACS](https://github.com/inukiwi/ha-laadpaal-io/actions/workflows/validate.yaml/badge.svg)](https://github.com/inukiwi/ha-laadpaal-io/actions/workflows/validate.yaml)
+[![Validate with hassfest](https://github.com/inukiwi/ha-laadpaal-io/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/inukiwi/ha-laadpaal-io/actions/workflows/hassfest.yaml)
+[![Lint and Test](https://github.com/inukiwi/ha-laadpaal-io/actions/workflows/lint.yaml/badge.svg)](https://github.com/inukiwi/ha-laadpaal-io/actions/workflows/lint.yaml)
+[![GitHub Release](https://img.shields.io/github/v/release/inukiwi/ha-laadpaal-io)](https://github.com/inukiwi/ha-laadpaal-io/releases)
+[![License: MIT](https://img.shields.io/github/license/inukiwi/ha-laadpaal-io)](LICENSE)
+
 ## About this repo
 ### English
 This integration provides real-time status updates for charging stations in The Netherlands by using data from [DOT-NL by NDW](https://www.ndw.nu/dataportalen/dot-nl). It is created to monitor the availability of nearby or specific charging stations within your dashboards without needing to check external apps constantly. With these sensors you also automate notifications for when a chargepoint becomes available so you can charge your EV.
@@ -16,7 +22,7 @@ Deze integratie biedt real-time statusupdates voor laadpalen in Nederland via de
 The data is retrieved from DOT-NL every 5 minutes by default, but this data can be outdated depending on the charging station. The NDW depends on charging providers to supply the information and not every provider has a direct connection as of this moment, causing some charging stations to only be refreshed every 6 hours.
 
 ### Dutch
-De data wordt standaard elke 5 minuten opgehaald vanuit DOT-NL, maar deze data kan afhankelijk van de laadpaal enigzins verouderd zijn. Het NDW is afhankelijk van de laadpaalaanbieders en nog niet elke aanbieder heeft een directe koppeling, waardoor sommige laadpalen alleen elke 6 uur worden bijgewerkt.
+De data wordt standaard elke 5 minuten opgehaald vanuit DOT-NL, maar deze data kan afhankelijk van de laadpaal enigszins verouderd zijn. Het NDW is afhankelijk van de laadpaalaanbieders en nog niet elke aanbieder heeft een directe koppeling, waardoor sommige laadpalen alleen elke 6 uur worden bijgewerkt.
 
 ---
 
@@ -45,8 +51,10 @@ Use this button or follow the steps below.
 1. Click **Add Integration**.
 1. Search for **Laadpaal.io**.
 1. **Location Selection**: Use the map selector to pick the approximate location of your charging station.
-1. **Station Selection**: Select your specific charging station from the list of nearby locations found within a 200m radius.
+1. **Station Selection**: Select your specific charging station from the list of nearby locations found within a 100m radius.
 1. You're all set!
+
+You can update the selected charging station at any time via **Settings -> Devices & services -> Laadpaal.io -> Reconfigure**.
 
 ---
 

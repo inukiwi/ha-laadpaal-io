@@ -1,14 +1,23 @@
 """Binary sensors for the Laadpaal.io integration."""
 
+from __future__ import annotations
+
 from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import LaadpaalConfigEntry
 from .const import CONF_FEATURE_ID, CONF_LOCATION_ID
 from .coordinator import LaadpaalCoordinator
 
 
-async def async_setup_entry(_hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: LaadpaalConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     """Set up the charging station binary sensor."""
     coordinator = entry.runtime_data.coordinator
     unique_id_base = entry.data.get(CONF_LOCATION_ID) or entry.data[CONF_FEATURE_ID]
@@ -35,14 +44,14 @@ class ChargingStationAvailableSensor(
         return self.coordinator.device_info
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         """Check if there are available charge points."""
         if self.coordinator.data is None:
             return None
         return self.coordinator.data.available_chargepoints > 0
 
     @property
-    def icon(self):
+    def icon(self) -> str:
         """Return the icon based on the charge point status."""
         if self.is_on:
             return "mdi:car-off"
