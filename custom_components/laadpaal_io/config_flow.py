@@ -7,16 +7,20 @@ from typing import Any
 
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
+    ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    OptionsFlow,
 )
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE
+from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir, selector
 import voluptuous as vol
 
 from .api import DotNlApi, DotNlFeature
 from .const import (
     CONF_ADDRESS,
+    CONF_CHARGEPOINT_STATUS,
     CONF_CPO_ID,
     CONF_FEATURE_ID,
     CONF_LOCATION_ID,
@@ -33,6 +37,12 @@ class LaadpaalConfigFlow(ConfigFlow, domain=DOMAIN):
     """Config flow for a Laadpaal.io charging station."""
 
     VERSION = 2
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the options flow handler."""
+        return LaadpaalOptionsFlow()
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -256,4 +266,29 @@ class LaadpaalConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+        )
+
+
+class LaadpaalOptionsFlow(OptionsFlow):
+    """Options for a Laadpaal.io charging station."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the options."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_CHARGEPOINT_STATUS,
+                        default=self.config_entry.options.get(
+                            CONF_CHARGEPOINT_STATUS, False
+                        ),
+                    ): selector.BooleanSelector(),
+                }
+            ),
         )

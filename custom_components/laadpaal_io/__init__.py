@@ -10,13 +10,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 
 from .api import DotNlApi
-from .const import DOMAIN
+from .const import CONF_CHARGEPOINT_STATUS, CONF_FEATURE_ID, DOMAIN
 from .coordinator import LaadpaalCoordinator
 from .migrations import (
     async_create_migration_issue,
     async_migrate_entry as migrate_v1_to_v2,
     has_dotnl_config,
 )
+from .ocpi import OcpiCoordinator, async_get_ocpi_coordinator
 
 _PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
@@ -27,6 +28,7 @@ class LaadpaalData:
 
     api: DotNlApi
     coordinator: LaadpaalCoordinator
+    ocpi_coordinator: OcpiCoordinator | None = None
 
 
 type LaadpaalConfigEntry = ConfigEntry[LaadpaalData]
@@ -54,11 +56,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: LaadpaalConfigEntry) -> 
     coordinator = LaadpaalCoordinator(hass, entry, api)
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = LaadpaalData(api=api, coordinator=coordinator)
+    ocpi_coordinator: OcpiCoordinator | None = None
+    if entry.options.get(CONF_CHARGEPOINT_STATUS, False):
+        ocpi_coordinator = async_get_ocpi_coordinator(hass)
+        feature_id = entry.data[CONF_FEATURE_ID]
+        ocpi_coordinator.async_register(feature_id)
+        entry.async_on_unload(lambda: ocpi_coordinator.async_unregister(feature_id))
+        if ocpi_coordinator.data is None or feature_id not in ocpi_coordinator.data:
+            # Debounced, so entries that load together share one download.
+            await ocpi_coordinator.async_request_refresh()
+
+    entry.runtime_data = LaadpaalData(
+        api=api, coordinator=coordinator, ocpi_coordinator=ocpi_coordinator
+    )
+
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     await hass.config_entries.async_forward_entry_setups(entry, _PLATFORMS)
 
     return True
+
+
+async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload the entry when its options change."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LaadpaalConfigEntry) -> bool:

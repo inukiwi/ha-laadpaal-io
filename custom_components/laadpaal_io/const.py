@@ -18,3 +18,8 @@ MIGRATION_RADIUS_METERS = 2.0
 
 # Repair issue ID prefix
 MIGRATION_ISSUE_PREFIX = "migration_reconfigure"
+
+# Optional per charge point status from the nationwide NDW OCPI export
+CONF_CHARGEPOINT_STATUS = "chargepoint_status"
+OCPI_LOCATIONS_URL = "https://opendata.ndw.nu/charging_point_locations_ocpi.json.gz"
+OCPI_SCAN_INTERVAL_SECONDS = 300

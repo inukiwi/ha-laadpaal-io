@@ -54,6 +54,29 @@
           "on": "Laadpunt(en) beschikbaar",
           "off": "Geen beschikbare laadpunten"
         }
+      },
+      "chargepoint_available": {
+        "state": {
+          "on": "Beschikbaar",
+          "off": "Niet beschikbaar"
+        },
+        "state_attributes": {
+          "status": {
+            "name": "Status"
+          },
+          "evse_uid": {
+            "name": "EVSE-UID"
+          },
+          "evse_id": {
+            "name": "EVSE-ID"
+          },
+          "physical_reference": {
+            "name": "Fysieke referentie"
+          },
+          "last_updated": {
+            "name": "Laatst bijgewerkt"
+          }
+        }
       }
     },
     "sensor": {
@@ -63,6 +86,20 @@
           "total_chargepoints": {
             "name": "Totaal aantal laadpunten"
           }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties laadpaal",
+        "description": "Status per laadpunt downloadt elke 5 minuten de landelijke OCPI-export van het NDW (ongeveer 16 MB), gedeeld door alle laadpalen die dit gebruiken. Per laadpunt komt er een sensor bij.",
+        "data": {
+          "chargepoint_status": "Status per laadpunt"
+        },
+        "data_description": {
+          "chargepoint_status": "Laat zien welke laadpunten vrij zijn, aan het laden zijn of storing hebben."
         }
       }
     }
