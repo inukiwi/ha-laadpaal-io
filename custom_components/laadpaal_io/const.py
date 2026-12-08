@@ -22,4 +22,10 @@ MIGRATION_ISSUE_PREFIX = "migration_reconfigure"
 # Optional per charge point status from the nationwide NDW OCPI export
 CONF_CHARGEPOINT_STATUS = "chargepoint_status"
 OCPI_LOCATIONS_URL = "https://opendata.ndw.nu/charging_point_locations_ocpi.json.gz"
-OCPI_SCAN_INTERVAL_SECONDS = 300
+# The export is only downloaded when the aggregated availability of a tracked
+# station changes in a way that cannot be resolved without it, plus a fallback.
+OCPI_FALLBACK_INTERVAL_SECONDS = 6 * 3600
+# Retry once when a fresh export does not match the DOT-NL counts yet.
+OCPI_MISMATCH_RETRY_SECONDS = 120
+OCPI_MAX_MISMATCH_RETRIES = 2
+EVENT_OCPI_UPDATE = "laadpaal_io_ocpi_update"

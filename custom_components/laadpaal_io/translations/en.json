@@ -94,7 +94,7 @@
     "step": {
       "init": {
         "title": "Charging station options",
-        "description": "Charge point status downloads the nationwide NDW OCPI export (about 16 MB) every 5 minutes, shared by all charging stations that use it. It adds a sensor per charge point.",
+        "description": "Charge point status downloads the nationwide NDW OCPI export (about 16 MB) when the availability of a charging station changes, plus every 6 hours, shared by all charging stations that use it. It adds a sensor per charge point.",
         "data": {
           "chargepoint_status": "Status per charge point"
         },

@@ -94,7 +94,7 @@
     "step": {
       "init": {
         "title": "Opties laadpaal",
-        "description": "Status per laadpunt downloadt elke 5 minuten de landelijke OCPI-export van het NDW (ongeveer 16 MB), gedeeld door alle laadpalen die dit gebruiken. Per laadpunt komt er een sensor bij.",
+        "description": "Status per laadpunt downloadt de landelijke OCPI-export van het NDW (ongeveer 16 MB) als de beschikbaarheid van een laadpaal verandert, plus elke 6 uur, gedeeld door alle laadpalen die dit gebruiken. Per laadpunt komt er een sensor bij.",
         "data": {
           "chargepoint_status": "Status per laadpunt"
         },

@@ -48,6 +48,9 @@ def _load_ocpi_module() -> types.ModuleType:
     ha_debounce = _ensure_stub_module("homeassistant.helpers.debounce")
     if not hasattr(ha_debounce, "Debouncer"):
         ha_debounce.Debouncer = type("Debouncer", (), {})
+    ha_event = _ensure_stub_module("homeassistant.helpers.event")
+    if not hasattr(ha_event, "async_call_later"):
+        ha_event.async_call_later = lambda *_args, **_kwargs: None
     ha_coordinator = _ensure_stub_module("homeassistant.helpers.update_coordinator")
     if not hasattr(ha_coordinator, "DataUpdateCoordinator"):
 
@@ -199,3 +202,47 @@ class TestOcpiExport(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInferEvses(unittest.TestCase):
+    """Tests for resolving DOT-NL count changes without a download."""
+
+    ocpi: Any
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Import the module once with stubbed HA dependencies."""
+        cls.ocpi = _load_ocpi_module()
+
+    def _evses(self, **statuses: str) -> tuple:
+        return self.ocpi.parse_evses(_location("LOC1", **statuses))
+
+    def test_counts_already_match(self) -> None:
+        """Counts that match the known charge points need no download."""
+        evses = self._evses(a="AVAILABLE", b="CHARGING")
+        self.assertIs(self.ocpi.infer_evses(evses, 1, 2, "now"), evses)
+
+    def test_all_available(self) -> None:
+        """When every charge point is free, all become AVAILABLE."""
+        evses = self._evses(a="AVAILABLE", b="CHARGING")
+        result = self.ocpi.infer_evses(evses, 2, 2, "2026-12-08T21:00:00Z")
+        self.assertEqual([e.status for e in result], ["AVAILABLE", "AVAILABLE"])
+        # Only the charge point that changed gets a new timestamp.
+        self.assertEqual(result[0].last_updated, evses[0].last_updated)
+        self.assertEqual(result[1].last_updated, "2026-12-08T21:00:00Z")
+
+    def test_drop_needs_download(self) -> None:
+        """A drop in availability cannot be inferred: the new status is unknown."""
+        evses = self._evses(a="AVAILABLE", b="AVAILABLE")
+        self.assertIsNone(self.ocpi.infer_evses(evses, 1, 2, "now"))
+        self.assertIsNone(self.ocpi.infer_evses(evses, 0, 2, "now"))
+
+    def test_partial_rise_needs_download(self) -> None:
+        """Which charge point became free is unknown when not all are free."""
+        evses = self._evses(a="CHARGING", b="CHARGING", c="CHARGING")
+        self.assertIsNone(self.ocpi.infer_evses(evses, 1, 3, "now"))
+
+    def test_total_mismatch_needs_download(self) -> None:
+        """A different number of charge points means the export is needed."""
+        evses = self._evses(a="AVAILABLE")
+        self.assertIsNone(self.ocpi.infer_evses(evses, 2, 2, "now"))

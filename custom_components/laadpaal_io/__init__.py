@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 
 from .api import DotNlApi
@@ -65,6 +65,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: LaadpaalConfigEntry) -> 
         if ocpi_coordinator.data is None or feature_id not in ocpi_coordinator.data:
             # Debounced, so entries that load together share one download.
             await ocpi_coordinator.async_request_refresh()
+
+        last_counts: tuple[int, int] | None = None
+        if coordinator.data is not None:
+            last_counts = (
+                coordinator.data.available_chargepoints,
+                coordinator.data.total_chargepoints,
+            )
+            ocpi_coordinator.async_station_expected(feature_id, *last_counts)
+
+        @callback
+        def _async_station_updated() -> None:
+            """Pass changed availability counts on to the OCPI coordinator."""
+            nonlocal last_counts
+            if coordinator.data is None or not coordinator.last_update_success:
+                return
+            counts = (
+                coordinator.data.available_chargepoints,
+                coordinator.data.total_chargepoints,
+            )
+            if counts == last_counts:
+                return
+            last_counts = counts
+            entry.async_create_background_task(
+                hass,
+                ocpi_coordinator.async_station_changed(feature_id, *counts),
+                f"laadpaal_io_ocpi_{feature_id}",
+            )
+
+        entry.async_on_unload(coordinator.async_add_listener(_async_station_updated))
 
     entry.runtime_data = LaadpaalData(
         api=api, coordinator=coordinator, ocpi_coordinator=ocpi_coordinator

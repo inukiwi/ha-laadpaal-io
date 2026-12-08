@@ -6,14 +6,19 @@ OCPI locations export, a single gzipped JSON array of all locations in The
 Netherlands. This module downloads that export once per interval for all
 configured charging stations and decodes it location by location, keeping only
 the locations that are needed.
+
+Because the export is large, it is not polled on a short interval. The small
+DOT-NL GeoJSON feature that every station already polls is used as a change
+signal: the export is only downloaded when the aggregated availability of a
+tracked station changes in a way that cannot be resolved from the counts alone.
 """
 
 from __future__ import annotations
 
 import codecs
 from collections.abc import Collection, Iterator
-from dataclasses import dataclass
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 import json
 import logging
 from typing import Any
@@ -23,9 +28,17 @@ import aiohttp
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN, OCPI_LOCATIONS_URL, OCPI_SCAN_INTERVAL_SECONDS
+from .const import (
+    DOMAIN,
+    EVENT_OCPI_UPDATE,
+    OCPI_FALLBACK_INTERVAL_SECONDS,
+    OCPI_LOCATIONS_URL,
+    OCPI_MAX_MISMATCH_RETRIES,
+    OCPI_MISMATCH_RETRY_SECONDS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -197,6 +210,42 @@ def extract_evses(
     return result
 
 
+def count_available(evses: Collection[OcpiEvse]) -> int:
+    """Return the number of available charge points."""
+    return sum(1 for evse in evses if evse.is_available)
+
+
+def infer_evses(
+    evses: tuple[OcpiEvse, ...], available: int, total: int, now: str
+) -> tuple[OcpiEvse, ...] | None:
+    """Resolve new DOT-NL counts from the known charge points, without a download.
+
+    Returns the (possibly updated) charge points when the counts determine the
+    status of every charge point, or None when the export is needed:
+    - the counts match the known charge points already: nothing changed for us;
+    - every charge point is available: all of them are AVAILABLE now.
+    A drop in availability is never inferred, because the new status (charging,
+    blocked, out of order) is only in the export.
+    """
+    if total != len(evses):
+        return None
+    if available == count_available(evses):
+        return evses
+    if available == total:
+        return tuple(
+            evse
+            if evse.is_available
+            else replace(evse, status="AVAILABLE", last_updated=now)
+            for evse in evses
+        )
+    return None
+
+
+def _utc_now_iso() -> str:
+    """Return the current time in the OCPI timestamp format."""
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 class OcpiApi:
     """Downloader for the NDW OCPI locations export."""
 
@@ -227,7 +276,9 @@ class OcpiCoordinator(DataUpdateCoordinator[dict[str, tuple[OcpiEvse, ...]]]):
     """Shared coordinator for the charge point status of all stations.
 
     One download serves every configured charging station that has charge point
-    status enabled.
+    status enabled. Downloads are triggered by availability changes reported by
+    the station coordinators (see async_station_changed), with a long fallback
+    interval.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -237,19 +288,25 @@ class OcpiCoordinator(DataUpdateCoordinator[dict[str, tuple[OcpiEvse, ...]]]):
             _LOGGER,
             name="Laadpaal.io charge point status",
             config_entry=None,
-            update_interval=timedelta(seconds=OCPI_SCAN_INTERVAL_SECONDS),
-            # Collect the registrations of all entries at startup into one download.
+            update_interval=timedelta(seconds=OCPI_FALLBACK_INTERVAL_SECONDS),
+            # Changes of several stations within the cooldown share one download.
             request_refresh_debouncer=Debouncer(
                 hass, _LOGGER, cooldown=10, immediate=False
             ),
         )
         self.api = OcpiApi(hass)
         self._feature_ids: dict[str, int] = {}
+        # Latest DOT-NL (available, total) per station, to verify the export.
+        self._expected: dict[str, tuple[int, int]] = {}
+        self._pending_reasons: set[str] = set()
+        self._mismatch_retries = 0
+        self._cancel_retry: Any = None
 
     @callback
     def async_register(self, feature_id: str) -> None:
         """Start tracking the charge points of a charging station."""
         self._feature_ids[feature_id] = self._feature_ids.get(feature_id, 0) + 1
+        self._pending_reasons.add("startup")
 
     @callback
     def async_unregister(self, feature_id: str) -> None:
@@ -259,27 +316,109 @@ class OcpiCoordinator(DataUpdateCoordinator[dict[str, tuple[OcpiEvse, ...]]]):
             self._feature_ids[feature_id] = count
         else:
             self._feature_ids.pop(feature_id, None)
+            self._expected.pop(feature_id, None)
 
     @property
     def feature_ids(self) -> set[str]:
         """Return the tracked charging stations."""
         return set(self._feature_ids)
 
+    @callback
+    def _fire_event(self, action: str, **data: Any) -> None:
+        """Fire an event per decision, so the download rate can be monitored."""
+        self.hass.bus.async_fire(EVENT_OCPI_UPDATE, {"action": action, **data})
+
+    @callback
+    def async_station_expected(
+        self, feature_id: str, available: int, total: int
+    ) -> None:
+        """Record the current DOT-NL counts of a station without acting on them."""
+        self._expected[feature_id] = (available, total)
+
+    async def async_station_changed(
+        self, feature_id: str, available: int, total: int
+    ) -> None:
+        """Handle new DOT-NL counts of a tracked station."""
+        self._expected[feature_id] = (available, total)
+        evses = (self.data or {}).get(feature_id)
+        if evses is not None:
+            inferred = infer_evses(evses, available, total, _utc_now_iso())
+            if inferred is not None:
+                if inferred != evses:
+                    # Set directly: async_set_updated_data would also reset the
+                    # fallback timer, which should keep correcting any drift.
+                    self.data = {**(self.data or {}), feature_id: inferred}
+                    self.async_update_listeners()
+                self._fire_event(
+                    "inferred" if inferred != evses else "unchanged",
+                    feature_id=feature_id,
+                    available=available,
+                    total=total,
+                )
+                _LOGGER.debug(
+                    "Charge point status of %s resolved without download (%s/%s)",
+                    feature_id,
+                    available,
+                    total,
+                )
+                return
+        self._pending_reasons.add(f"change:{feature_id}")
+        await self.async_request_refresh()
+
+    @callback
+    def _async_retry_mismatch(self, _now: Any) -> None:
+        """Download again after the export did not match the DOT-NL counts."""
+        self._cancel_retry = None
+        self._pending_reasons.add("mismatch_retry")
+        self.hass.async_create_task(self.async_request_refresh())
+
+    def _mismatched(self, data: dict[str, tuple[OcpiEvse, ...]]) -> list[str]:
+        """Return the stations whose export data disagrees with DOT-NL."""
+        mismatched = []
+        for feature_id, (available, total) in self._expected.items():
+            evses = data.get(feature_id)
+            if evses is None:
+                continue
+            if total == len(evses) and available != count_available(evses):
+                mismatched.append(feature_id)
+        return mismatched
+
     async def _async_update_data(self) -> dict[str, tuple[OcpiEvse, ...]]:
         """Download the export and extract the tracked charging stations."""
         feature_ids = self.feature_ids
         if not feature_ids:
             return {}
+        reasons = sorted(self._pending_reasons) or ["fallback"]
+        self._pending_reasons.clear()
+        _LOGGER.info("Downloading the NDW OCPI export (%s)", ", ".join(reasons))
+        self._fire_event("download", reasons=reasons)
         try:
             payload = await self.api.async_download()
         except ConnectionError as err:
             raise UpdateFailed(str(err)) from err
         try:
-            return await self.hass.async_add_executor_job(
+            data = await self.hass.async_add_executor_job(
                 extract_evses, payload, feature_ids
             )
         except ValueError as err:
             raise UpdateFailed(f"Invalid NDW OCPI export: {err}") from err
+
+        # The export and the GeoJSON API are refreshed separately; when the
+        # export is behind, try again shortly instead of waiting for the fallback.
+        mismatched = self._mismatched(data)
+        if mismatched and self._mismatch_retries < OCPI_MAX_MISMATCH_RETRIES:
+            self._mismatch_retries += 1
+            if self._cancel_retry is None:
+                self._cancel_retry = async_call_later(
+                    self.hass, OCPI_MISMATCH_RETRY_SECONDS, self._async_retry_mismatch
+                )
+            _LOGGER.debug("OCPI export behind DOT-NL for %s, retrying", mismatched)
+        elif not mismatched:
+            self._mismatch_retries = 0
+        else:
+            # Give up until the next change or the fallback.
+            self._mismatch_retries = 0
+        return data
 
 
 @callback
