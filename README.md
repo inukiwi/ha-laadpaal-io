@@ -66,6 +66,13 @@ You can update the selected charging station at any time via **Settings -> Devic
 ### Sensors
 - **Available charge points**: A numeric sensor that tracks the total number of free charging spots at the station.
 
+### Status per charge point (optional)
+Enable **Status per charge point** via **Settings -> Devices & services -> Laadpaal.io -> Configure** to get a binary sensor per charge point (EVSE). It is `on` when the charge point is available and has the OCPI status (`AVAILABLE`, `CHARGING`, `OUTOFORDER`, ...), EVSE ID and physical reference as attributes.
+
+The DOT-NL GeoJSON API only reports totals per connector type, so this data comes from the nationwide [NDW OCPI export](https://opendata.ndw.nu). That export contains every charging location in The Netherlands (about 16 MB compressed, ~190 MB of JSON), so it is not polled on an interval. It is only downloaded when the availability of a charging station with this option enabled changes in a way that the DOT-NL totals cannot explain (for example a charge point becoming occupied), plus once at startup and every 6 hours as a fallback. One download serves all stations and is decoded location by location to keep memory usage low.
+
+Schakel **Status per laadpunt** in via **Instellingen -> Apparaten en diensten -> Laadpaal.io -> Configureren** voor een binaire sensor per laadpunt. Deze data komt uit de landelijke OCPI-export van het NDW (ongeveer 16 MB), Die wordt niet periodiek opgehaald, maar alleen als de beschikbaarheid van een laadpaal met deze optie verandert op een manier die de totalen van DOT-NL niet verklaren (bijvoorbeeld een laadpunt dat bezet raakt), plus bij opstarten en elke 6 uur als vangnet. Eén download geldt voor alle laadpalen.
+
 ---
 
 ## Technical Details

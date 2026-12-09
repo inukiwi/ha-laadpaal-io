@@ -54,6 +54,29 @@
           "on": "Charge point(s) available",
           "off": "No available charge points"
         }
+      },
+      "chargepoint_available": {
+        "state": {
+          "on": "Available",
+          "off": "Not available"
+        },
+        "state_attributes": {
+          "status": {
+            "name": "Status"
+          },
+          "evse_uid": {
+            "name": "EVSE UID"
+          },
+          "evse_id": {
+            "name": "EVSE ID"
+          },
+          "physical_reference": {
+            "name": "Physical reference"
+          },
+          "last_updated": {
+            "name": "Last updated"
+          }
+        }
       }
     },
     "sensor": {
@@ -63,6 +86,20 @@
           "total_chargepoints": {
             "name": "Total charge points"
           }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Charging station options",
+        "description": "Charge point status downloads the nationwide NDW OCPI export (about 16 MB) when the availability of a charging station changes, plus every 6 hours, shared by all charging stations that use it. It adds a sensor per charge point.",
+        "data": {
+          "chargepoint_status": "Status per charge point"
+        },
+        "data_description": {
+          "chargepoint_status": "Show which charge points are available, charging or out of order."
         }
       }
     }
